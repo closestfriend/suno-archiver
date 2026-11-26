@@ -60,7 +60,7 @@ Requires Python 3.9+.
 
 ### Primary: just be logged in to suno.com in your browser
 
-That's it. `suno-archiver` uses [rookiepy](https://github.com/thewh1teagle/rookiepy) to read your existing browser session cookie automatically. Works with Chrome, Brave, Firefox, Safari, Arc, Edge, and more - no manual steps needed.
+That's it. `suno-archiver` uses [rookiepy](https://pypi.org/project/rookiepy/) to read your existing browser session cookie automatically. Works with Chrome, Brave, Firefox, Safari, Arc, Edge, and more - no manual steps needed.
 
 ```bash
 suno-archiver        # rookiepy finds your session automatically
