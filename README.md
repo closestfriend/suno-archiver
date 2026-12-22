@@ -2,6 +2,10 @@
 
 Archive your entire Suno music library - MP3 audio, cover art, and full metadata - with one command.
 
+## Status
+
+This repository is archived and no longer maintained. No further releases, bug fixes, or upstream API updates are planned. Issues and pull requests are not monitored. The code remains available under the MIT License; forks are permitted.
+
 ![suno-archiver in action](demo.gif)
 
 ## Why
@@ -20,11 +24,16 @@ It archives **every workspace**, not just your unassigned clips - see the warnin
 
 ## Upstream API Compatibility
 
-`suno-archiver` communicates with `studio-api.prod.suno.com` using your browser's Clerk session token.
+Last checked: 2026-12-22 against `suno-archiver` 2.0.0.
 
-- **MP3 + Cover Art + JSON Metadata**: Working across all workspaces (including idempotent re-runs and `--last-run` incremental sync).
-- **`--wav` Conversion**: Upstream endpoint (`studio-api.prod.suno.com`) currently returns HTTP 204 as of August 2026 ([#2](https://github.com/closestfriend/suno-archiver/issues/2)); MP3 archival is unaffected.
-- **Encrypted M4A Streams**: Out of scope ([#4](https://github.com/closestfriend/suno-archiver/issues/4)).
+`suno-archiver` queries `auth.suno.com` (Clerk) and `studio-api.prod.suno.com` (undocumented endpoints).
+
+- **Authentication (`auth.suno.com`)**: Clerk JWT minting and refresh work when a valid `__client` cookie is readable. On macOS, `rookiepy` requires Full Disk Access to read Chrome, Brave, or Safari cookie databases; otherwise `auth.py` catches the read exception and reports no session found.
+- **Library Enumeration & Metadata**: `/api/project/default` and `/api/project/me` return paginated clip lists and metadata across workspaces.
+- **Cover Art**: `image_url` (`cdn2.suno.ai/*.jpeg`) returns HTTP 200 on `GET` (`HEAD` returns HTTP 404).
+- **Audio (`audio_url`)**: Downloaded only if the API returns an accessible URL. Accounts without active download entitlement (e.g., paused or free plans) receive `https://studio-api.prod.suno.com/api/forbidden` (HTTP 403) and `is_download_unlocked: false`. Direct `cdn1.suno.ai/{id}.{mp3,m4a,wav,mp4}` requests return HTTP 403. `suno-archiver doctor` does not check `audio_url` accessibility or billing status.
+- **Encrypted M4A Streams (`media_urls`)**: Clip payloads include `media_urls` entries with `content_type: "m4a-opus"` (`encoding: "1.0.0"`) serving opaque binary payloads (HTTP 200, `application/octet-stream`). Not supported; out of scope.
+- **`--wav` Conversion**: `POST /api/gen/{id}/convert_wav/` returned HTTP 204 as of August 2026 ([#2](https://github.com/closestfriend/suno-archiver/issues/2)) and HTTP 403 on a paused account as of December 2026 (`GET /api/gen/{id}/wav_file/` also returns HTTP 403). Not supported.
 
 > ⚠️ **If you used version 1.x, your archive is incomplete.** Every release through 1.0.1 fetched only Suno's `default` project - which is just the *unassigned clips* bucket - so anything you filed into a named workspace was silently skipped, with the run still reporting `0 errors`. On the 4,257-clip library this was measured against, 1.0.1 retrieved 1,768 and missed **2,489 tracks (58%)**. Upgrade with `pip install -U suno-archiver` and re-run. Fixed in 2.0.0, which also changes the archive layout - see [CHANGELOG](CHANGELOG.md).
 
@@ -72,7 +81,7 @@ Use this if browser auto-detection fails (headless servers, CI, multiple profile
 
 1. Open [suno.com](https://suno.com) in Chrome and make sure you're logged in.
 2. Open DevTools → Network tab → reload the page.
-3. Click any request to `clerk.suno.com` (look for `client?__clerk_api_version=...`).
+3. Click any request to `auth.suno.com` (look for `client?__clerk_api_version=...`).
 4. Select the **Cookies** tab in the request detail panel.
 5. Find the `__client` cookie - it's a long three-segment JWT (looks like `eyJ...`).
 6. Copy its value.
